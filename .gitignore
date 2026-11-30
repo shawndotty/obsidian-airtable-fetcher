@@ -22,3 +22,7 @@ data.json
 .DS_Store
 
 *.zip
+
+# Gitee 发布令牌（本地私密，禁止提交）
+.env
+.gitee-token
