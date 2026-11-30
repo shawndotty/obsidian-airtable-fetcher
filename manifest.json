@@ -1,7 +1,7 @@
 {
 	"id": "obsidian-airtable-fetcher",
 	"name": "Airtable Fetcher",
-	"version": "1.0.0",
+	"version": "1.2.0",
 	"minAppVersion": "0.15.0",
 	"description": "This is a plugin for fetching data from Airtable to Obsidian",
 	"author": "Johnny",
