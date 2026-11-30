@@ -26,7 +26,7 @@ export class AirtableFetcher {
 
 	extractAirtableIds(url: string): AirtableIds {
 		const regex =
-			/https?:\/\/airtable\.com\/(app[^\/]+)\/(tbl[^\/]+)(?:\/(viw[^\/?]+))?/;
+			/https?:\/\/airtable\.com\/(app[^/]+)\/(tbl[^/]+)(?:\/(viw[^/?]+))?/;
 		const match = url.match(regex);
 		if (!match) {
 			return { baseId: "", tableId: "", viewId: "" };
@@ -43,7 +43,7 @@ export class AirtableFetcher {
 	}
 
 	async fetchData() {
-		let fields = ["Title", "MD", "SubFolder", "UpdatedIn"];
+		const fields = ["Title", "MD", "SubFolder", "UpdatedIn"];
 		let dateFilterOption: DateFilterOption | null = null;
 		let dateFilterFormula = "";
 		const suggester = new DateFilterSuggester(this.app);
@@ -60,10 +60,10 @@ export class AirtableFetcher {
 				formula
 			)}`;
 		}
-		let url = `${this.makeApiUrl(this.dataBaseIDs)}&${fields
+		const url = `${this.makeApiUrl(this.dataBaseIDs)}&${fields
 			.map((f) => `fields%5B%5D=${encodeURIComponent(f)}`)
 			.join("&")}${dateFilterFormula}&offset=`;
-		let records = await this.getAllRecordsFromTable(url);
+		const records = await this.getAllRecordsFromTable(url);
 		return records;
 	}
 
@@ -80,14 +80,13 @@ export class AirtableFetcher {
 				count: notesToCreateOrUpdate.length.toString(),
 			})
 		);
-		let configDirModified = 0;
 		while (notesToCreateOrUpdate.length > 0) {
-			let toDealNotes = notesToCreateOrUpdate.slice(0, 10);
-			for (let note of toDealNotes) {
-				let validFileName = this.convertToValidFileName(
+			const toDealNotes = notesToCreateOrUpdate.slice(0, 10);
+			for (const note of toDealNotes) {
+				const validFileName = this.convertToValidFileName(
 					note.Title || ""
 				);
-				let folderPath =
+				const folderPath =
 					directoryRootPath +
 					(note.SubFolder ? `/${note.SubFolder}` : "");
 				await this.createPathIfNeeded(folderPath);
@@ -95,7 +94,7 @@ export class AirtableFetcher {
 					"Extension" in note ? note.Extension : "md";
 				const notePath = `${folderPath}/${validFileName}.${noteExtension}`;
 				const noteExists = await this.vault.adapter.exists(notePath);
-				let noteContent = note.MD ? note.MD : "";
+				const noteContent = note.MD ? note.MD : "";
 				if (!noteExists) {
 					await this.vault.create(notePath, noteContent);
 				} else if (noteExists && notePath.startsWith(".")) {
@@ -108,9 +107,8 @@ export class AirtableFetcher {
 								})
 							);
 						});
-					configDirModified++;
 				} else {
-					let file = this.app.vault.getFileByPath(notePath);
+					const file = this.app.vault.getFileByPath(notePath);
 					if (file) {
 						await this.vault.modify(file, noteContent);
 						await new Promise((r) => setTimeout(r, 100));
@@ -131,7 +129,7 @@ export class AirtableFetcher {
 	}
 
 	convertToValidFileName(fileName: string): string {
-		return fileName.replace(/[\/|\\:'"()（）{}<>\.\*]/g, "-").trim();
+		return fileName.replace(/[/|\\:'"()（）{}<>.*]/g, "-").trim();
 	}
 
 	async createPathIfNeeded(folderPath: string): Promise<void> {
