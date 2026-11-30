@@ -65,8 +65,10 @@ export default class ObAirtableFetcher extends Plugin {
 
 	async saveSettings() {
 		// 保存前对apiKey编码
-		const settingsToSave = JSON.parse(JSON.stringify(this.settings));
-		settingsToSave.fetchSources.forEach((fetchSource: any) => {
+		const settingsToSave: ObAirtableFetcherSettings = JSON.parse(
+			JSON.stringify(this.settings)
+		);
+		settingsToSave.fetchSources.forEach((fetchSource: FetchSourceSetting) => {
 			if (fetchSource.apiKey) {
 				fetchSource.apiKey = encodeBase64(fetchSource.apiKey);
 			}

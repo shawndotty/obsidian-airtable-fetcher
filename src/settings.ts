@@ -15,7 +15,7 @@ import ObAirtableFetcher from "./main";
 // FetchSourceSettingsTab 类从 main.ts 移动至此，并导出
 export class FetchSourceSettingsTab extends PluginSettingTab {
 	plugin: ObAirtableFetcher;
-	constructor(app: App, plugin: any) {
+	constructor(app: App, plugin: ObAirtableFetcher) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}

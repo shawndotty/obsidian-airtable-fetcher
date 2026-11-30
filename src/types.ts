@@ -20,7 +20,7 @@ export interface AirtableIds {
 }
 
 export interface RecordFields {
-	[key: string]: any;
+	[key: string]: unknown;
 	Title?: string;
 	MD?: string;
 	SubFolder?: string;

@@ -1,4 +1,4 @@
-import { FuzzySuggestModal, FuzzyMatch } from "obsidian";
+import { App, FuzzySuggestModal, FuzzyMatch } from "obsidian";
 import { DateFilterOption } from "./types";
 import { t } from "./lang/helpers";
 
@@ -7,7 +7,7 @@ export abstract class BaseSuggester<T> extends FuzzySuggestModal<T> {
 	protected options: T[];
 	private getText: (item: T) => string;
 
-	constructor(app: any, options: T[], getItemText: (item: T) => string) {
+	constructor(app: App, options: T[], getItemText: (item: T) => string) {
 		super(app);
 		this.options = options;
 		this.getText = getItemText;
@@ -32,7 +32,7 @@ export abstract class BaseSuggester<T> extends FuzzySuggestModal<T> {
 }
 
 export class DateFilterSuggester extends BaseSuggester<DateFilterOption> {
-	constructor(app: any) {
+	constructor(app: App) {
 		super(
 			app,
 			[

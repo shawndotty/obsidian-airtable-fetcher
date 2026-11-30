@@ -100,10 +100,10 @@ export class AirtableFetcher {
 				} else if (noteExists && notePath.startsWith(".")) {
 					await this.vault.adapter
 						.write(notePath, noteContent)
-						.catch((r: any) => {
+						.catch((r: unknown) => {
 							new Notice(
 								t("Failed to write file: {{error}}", {
-									error: r,
+									error: r instanceof Error ? r.message : String(r),
 								})
 							);
 						});
@@ -139,8 +139,8 @@ export class AirtableFetcher {
 		}
 	}
 
-	async getAllRecordsFromTable(url: string): Promise<any> {
-		let records: any[] = [];
+	async getAllRecordsFromTable(url: string): Promise<Record[]> {
+		let records: Record[] = [];
 		let offset = "";
 		do {
 			try {

@@ -1,4 +1,4 @@
-import { Modal, Setting } from "obsidian";
+import { App, Modal, Setting } from "obsidian";
 import { t } from "./lang/helpers";
 import { FetchSourceSetting } from "./types";
 import { setIcon } from "obsidian";
@@ -8,7 +8,7 @@ export class FetchSourceEditModal extends Modal {
 	private onSave: (fetchSource: FetchSourceSetting) => void;
 
 	constructor(
-		app: any,
+		app: App,
 		fetchSource: FetchSourceSetting,
 		onSave: (fetchSource: FetchSourceSetting) => void
 	) {
