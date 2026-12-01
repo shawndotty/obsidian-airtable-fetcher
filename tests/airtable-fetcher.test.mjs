@@ -141,6 +141,41 @@ test('getAllRecordsFromTable 合并两页记录，第二页 URL 带 offset=NEXT'
 	}
 });
 
+test('fetchData：日期选择被取消（Esc）时返回 null 且不发起请求', async () => {
+	const originalOpen = FuzzySuggestModal.prototype.open;
+	FuzzySuggestModal.prototype.open = function () {
+		this.onClose();
+	};
+	const { calls, restore } = stubFetch([{ records: [], offset: '' }]);
+	try {
+		const result = await makeFetcher().fetchData();
+		assert.equal(result, null);
+		assert.equal(calls.length, 0);
+	} finally {
+		restore();
+		FuzzySuggestModal.prototype.open = originalOpen;
+	}
+});
+
+test('fetchData：真实顺序（先 onClose 再 onChooseItem）不误判为取消', async () => {
+	const originalOpen = FuzzySuggestModal.prototype.open;
+	FuzzySuggestModal.prototype.open = function () {
+		const items = this.getItems();
+		this.onClose();                    // 真实 Obsidian：先 close() → onClose
+		this.onChooseItem(items[0], {});   // 再 onChooseSuggestion → onChooseItem
+	};
+	const { calls, restore } = stubFetch([{ records: [], offset: '' }]);
+	try {
+		const result = await makeFetcher().fetchData();
+		assert.ok(Array.isArray(result), '真实顺序下选中应返回记录数组，而非 null');
+		assert.equal(result.length, 0);
+		assert.equal(calls.length, 1);
+	} finally {
+		restore();
+		FuzzySuggestModal.prototype.open = originalOpen;
+	}
+});
+
 test('fetchData 在 suggester.open() 之后调用一次 onDatePromptOpen', async () => {
 	const source = {
 		name: 'Demo',

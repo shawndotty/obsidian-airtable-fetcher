@@ -78,7 +78,7 @@ export class AirtableFetcher {
 
 	async fetchData(
 		config: ResolvedAttachmentConfig = resolveAttachmentConfig(this.fetchSource)
-	): Promise<Record[]> {
+	): Promise<Record[] | null> {
 		const names = config.fieldNames;
 		// 两个分支不合并：附件四列塞进普通表会触发 Airtable 422。
 		// 列名统一走 config.fieldNames（未改即默认），两分支都按它取列。
@@ -108,14 +108,28 @@ export class AirtableFetcher {
 		let dateFilterOption: DateFilterOption | null = null;
 		let dateFilterFormula = "";
 		const suggester = new DateFilterSuggester(this.app);
-		dateFilterOption = await new Promise<DateFilterOption>((resolve) => {
+		dateFilterOption = await new Promise<DateFilterOption | null>((resolve) => {
+			let settled = false;
+			const finish = (value: DateFilterOption | null) => {
+				if (settled) return;
+				settled = true;
+				resolve(value);
+			};
 			suggester.onChooseItem = (item) => {
-				resolve(item);
+				finish(item);
 				return item;
+			};
+			// Esc / 点遮罩只触发 onClose；但真实 Obsidian 的回车选中也是先 close()
+			// 再 onChooseSuggestion → onChooseItem。此处若同步 resolve(null) 会抢在
+			// 选中之前误判为取消，故延到下一轮，让同一轮随后触发的 onChooseItem 先落定。
+			suggester.onClose = () => {
+				setTimeout(() => finish(null), 0);
 			};
 			suggester.open();
 			this.onDatePromptOpen?.();
 		});
+		// 用户取消：返回 null，交由上层短路；面板由 main.ts 的 finally 兜底销毁
+		if (!dateFilterOption) return null;
 		// 附件源不生成日期公式：附件表没有 UpdatedIn，生成会整表报错。
 		// 未开附件时日期列名走 fieldNames.updatedIn（未改即 UpdatedIn，现状零变化）。
 		// value !== 99 恒真是既有行为，不顺手修。
@@ -236,7 +250,8 @@ export class AirtableFetcher {
 		if (config.enabled && !(await this.precheckColumns(config))) return;
 
 		this.emit({ type: "stage-start", stage: "fetch" });
-		const records: Record[] = await this.fetchData(config);
+		const records = await this.fetchData(config);
+		if (!records) return; // 日期选择被取消：直接退出，不进入写入阶段、不发 finished/fail
 		let notesToCreateOrUpdate: Record[] = records;
 		const total = records.length;
 		this.emit({ type: "stage-start", stage: "write", total });
