@@ -289,7 +289,7 @@ test('subFolder 含 .. / 绝对路径 / 盘符时被拒且提示，落回目标�
 			Attachment: [{ id: 'a1', filename: 'pic.png', url: 'https://signed/part1' }],
 			AttachmentChunks: 1, AttachmentSize: 1, AttachmentHash: sync.shortHash(bytes),
 		};
-		const { calls, restore } = stubFetch((url) => {
+		const { restore } = stubFetch((url) => {
 			if (url.includes('/meta/')) {
 				return metaTables(['Title', 'SubFolder', 'Extension', 'Attachment',
 					'AttachmentChunks', 'AttachmentSize', 'AttachmentHash']);
