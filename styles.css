@@ -45,6 +45,13 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-normal);
 	flex: 1;
 }
+/* 覆盖核心 .vertical-tab-content h3 给设置面板标题注入的 padding / margin。
+   核心选择器权重 (0,1,1) 高于 .fetch-source-name (0,1,0)，故此处升到 (0,2,0)。
+   仅归零这两项，不动 font-size/color/flex，避免带来未要求的视觉变化。 */
+.fetch-source-card .fetch-source-name {
+	padding: 0;
+	margin: 0;
+}
 .fetch-source-actions {
 	display: flex;
 	align-items: center;
