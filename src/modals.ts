@@ -104,7 +104,7 @@ export class FetchSourceEditModal extends Modal {
 
 					// Create the visibility toggle button
 					const visibilityBtn = container.createEl("button", {
-						cls: "visibility-toggle-btn",
+						cls: "clickable-icon visibility-toggle-btn",
 						attr: {
 							"aria-label": t("Toggle API key visibility"),
 						},

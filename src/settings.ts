@@ -282,7 +282,7 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 
 				// 编辑按钮
 				const editBtn = actionsContainer.createEl("button", {
-					cls: "fetch-source-action-btn edit-btn",
+					cls: "clickable-icon fetch-source-action-btn edit-btn",
 					attr: {
 						"aria-label": t("Edit fetch source"),
 					},
@@ -294,7 +294,7 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 
 				// 复制按钮
 				const copyBtn = actionsContainer.createEl("button", {
-					cls: "fetch-source-action-btn copy-btn",
+					cls: "clickable-icon fetch-source-action-btn copy-btn",
 					attr: {
 						"aria-label": t("Copy fetch source settings"),
 					},
@@ -343,7 +343,7 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 
 				// 删除按钮
 				const deleteBtn = actionsContainer.createEl("button", {
-					cls: "fetch-source-action-btn delete-btn",
+					cls: "clickable-icon fetch-source-action-btn delete-btn",
 					attr: {
 						"aria-label": t("Delete fetch source"),
 					},
@@ -377,7 +377,7 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 
 					// 在浏览器中打开 URL
 					const openBtn = urlEl.createEl("button", {
-						cls: "fetch-source-action-btn url-open-btn",
+						cls: "clickable-icon fetch-source-action-btn url-open-btn",
 						attr: {
 							"aria-label": t("Open URL in browser"),
 						},

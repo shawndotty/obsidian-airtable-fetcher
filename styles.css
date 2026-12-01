@@ -69,27 +69,7 @@ If your plugin does not need CSS, delete this file.
 .fetch-source-toggle-input {
 	margin: 0;
 }
-.fetch-source-action-btn {
-	background: none;
-	border: none;
-	padding: 4px;
-	border-radius: 4px;
-	cursor: pointer;
-	font-size: 14px;
-	transition: background-color 0.2s ease;
-}
-.fetch-source-action-btn:hover {
-	background-color: var(--background-modifier-hover);
-}
-.edit-btn:hover {
-	background-color: var(--interactive-accent-hover);
-}
-.copy-btn:hover {
-	background-color: var(--interactive-success-hover);
-}
-.delete-btn:hover {
-	background-color: var(--interactive-danger-hover);
-}
+/* 图标按钮外观交给官方 clickable-icon：静止透明，悬停 --background-modifier-hover */
 .fetch-source-card-content {
 	display: flex;
 	flex-direction: column;
@@ -161,19 +141,13 @@ If your plugin does not need CSS, delete this file.
 	/* Space for the icon button */
 	padding-right: 36px;
 }
-.visibility-toggle-btn {
+/* 眼睛按钮保留输入框内绝对定位，外观沿用 clickable-icon */
+.api-key-container .visibility-toggle-btn {
 	position: absolute;
 	right: 0;
 	top: 0;
 	bottom: 0;
-	border: none;
-	background: transparent;
 	padding: 0 8px;
-	cursor: pointer;
-	color: var(--text-muted);
-}
-.visibility-toggle-btn:hover {
-	color: var(--text-normal);
 }
 /* 「高级」折叠块与上方内容之间的间隙与分隔横线 */
 .fetch-source-edit-modal .fetch-source-advanced {
