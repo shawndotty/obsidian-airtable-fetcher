@@ -13,6 +13,7 @@ Obsidian Airtable Fetcher is a plugin for [Obsidian](https://obsidian.md) that a
 - **Easy Configuration**: A user-friendly settings interface to add, edit, delete, and manage your fetch sources.
 - **Import/Export**: Easily back up, share, and import fetch source configurations in JSON format.
 - **Multi-language Support**: Available in English, Simplified Chinese, and Traditional Chinese.
+- **Attachment Record Restore (new IOTO Fetch capability)**: Restore attachments stored in Airtable (including large files split into numbered parts) into your vault as real binary files, with size/hash verification. Disabled by default, so existing fetch sources behave exactly as before.
 
 ## How It Works
 
@@ -37,6 +38,71 @@ You must create a formula field named `UpdatedIn` and use the following Airtable
 ```
 DATETIME_DIFF(TODAY(), LAST_MODIFIED_TIME(), 'days')
 ```
+
+## Attachment Records (New IOTO Fetch Capability)
+
+The plugin can now restore **attachment records** from Airtable into your vault — not just Markdown notes. This is the same capability as the latest IOTO fetch scripts, adapted for this plugin's user-defined fetch sources. It handles single attachments as well as large files that Airtable stores as numbered parts (e.g. `photo.part01-03.jpg`, `photo.part02-03.jpg`, `photo.part03-03.jpg`): the parts are downloaded, sorted by number, merged, and verified before anything is written.
+
+### What is new
+
+- **Real binary files**: attachments are saved with their original extension (images, PDFs, archives, etc.). Files under `.obsidian/...` are written as binary via the vault adapter, so they are not corrupted.
+- **Chunked attachment restore**: parts named `*.partNN-MM.ext` are grouped and merged in numeric order. If any part is missing, only the downloaded parts are saved and a notice warns you — an incomplete file is **never** assembled.
+- **Integrity check**: after merging, the byte size and short hash stored in the record are checked against the result. If they do not match, nothing is written.
+- **Expired URL handling**: Airtable signed URLs expire. If a download fails with 403, the plugin refreshes the URL from the record and retries once.
+- **No scaffold changes for existing sources**: this feature is **off by default**. Sources without `attachmentSync` keep the original four-column fetch (`Title / MD / SubFolder / UpdatedIn`) and the `{UpdatedIn} <= n` formula.
+- **Import/Export safe**: the `attachmentSync` settings travel with a fetch source when you copy, export, or import source configurations.
+
+### Airtable fields used by attachment records
+
+When attachment sync is enabled, the plugin reads the fields listed below. The three fields `AttachmentChunks`, `AttachmentSize` and `AttachmentHash` keep their English names in every language preset.
+
+| Field name | Field type | Required | Description |
+| :--------- | :--------- | :------- | :---------- |
+| `Title` (or preset equivalent) | Single line text | **Yes** | Becomes the restored file's name. |
+| `Attachment` (or preset equivalent) | Attachment | **Yes** | The attachment cell holding the file or its parts. |
+| `AttachmentChunks` | Number | **Yes** | Total number of parts. |
+| `AttachmentSize` | Number | **Yes** | Byte size of the complete file, used for verification. |
+| `AttachmentHash` | Single line text | **Yes** | Short hash of the complete file, used for verification. |
+| `Folder` / `SubFolder` / `Extension` | Text or Single Select | No | `Folder` (full vault path) takes priority over `SubFolder`, which takes priority over the source's target path. `Extension` sets the file extension; if missing it is inferred from the first attachment name. |
+
+Three column-name presets are available, and any individual name can be overridden:
+
+| Preset | Title | Folder | Extension | Attachment | Updated time |
+| :----- | :---- | :----- | :-------- | :--------- | :----------- |
+| `IOTO-英文` | `Title` | `Folder` | `Extension` | `Attachment` | `UpdatedTime` |
+| `IOTO-简中` | `标题` | `路径` | `扩展名` | `附件` | `更新时间` |
+| `IOTO-繁中` | `標題` | `路徑` | `擴展名` | `附件` | `更新時間` |
+
+The note-content column (`MD`) and `SubFolder` keep their current names in every preset. Names coming from Airtable are sanitized before being used as folders: `..`, absolute paths and drive letters are rejected.
+
+### How to enable it
+
+There is **no settings-page toggle yet**. The configuration lives on the fetch source object in the plugin data file. With Obsidian closed, open your vault's `.obsidian/plugins/obsidian-airtable-fetcher/data.json`, find the source you want to upgrade and add an `attachmentSync` object to it:
+
+```json
+{
+  "name": "Project Tracker",
+  "url": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX/viwXXXXXXXXXXXXXX",
+  "apiKey": "patXXXXXXXXXXXXXX",
+  "path": "data/projects",
+  "willExport": true,
+  "id": "fetch-source-1234567890123-1234",
+  "attachmentSync": {
+    "enabled": true,
+    "fieldNames": { "preset": "IOTO-简中" }
+  }
+}
+```
+
+Use the preset that matches your table's column names, or override individual names, for example `"fieldNames": { "preset": "IOTO-简中", "attachment": "我的附件" }`. Other optional keys: `attachmentField` (defaults to the mapped attachment column), `skipDownload: true` (skip the download entirely — no files are restored) and `extensions` (reserved; download filtering is not applied).
+
+Save the file, reopen Obsidian (or reload the plugin), then run the source's usual `Fetch <source name>` command. Attachment records are restored instead of being written as `.md` notes; records without attachments, or with the `md` extension, still follow the original note path.
+
+Notes:
+
+- When `enabled: true`, the plugin skips the `UpdatedIn` date formula for that source (it does not apply to attachment tables) and instead fetches the configured columns.
+- Before fetching, the plugin checks the table's column names via Airtable's meta endpoint. If the token lacks `schema.bases:read` (or the endpoint fails), the check is skipped; if columns are found but required ones are missing, the whole source is skipped with a notice.
+- This is the download/restore half only — there is no upload entry point. The capability is currently pre-released as code with unit-test coverage; real end-to-end verification on a table that actually contains attachment columns is still pending.
 
 ## Getting Started
 
