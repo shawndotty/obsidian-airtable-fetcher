@@ -13,7 +13,55 @@ export { moment };
 
 /** 空壳类：源码只 import 后赋值/继承，测试不触发真实 Obsidian 行为。 */
 export class App {}
-export class Vault {}
+
+/**
+ * 最小内存 Vault 桩：供附件下载链路用例断言落盘。
+ * 只补本插件用到的能力，不模拟 Obsidian 真实渲染/事件。
+ */
+export class Vault {
+	constructor() {
+		this.files = new Map();
+		this.folders = new Set();
+		this.writes = [];
+		this.adapter = {
+			exists: async (path) => this.files.has(path) || this.folders.has(path),
+			writeBinary: async (path, data) => {
+				this.writes.push({ path, data, binary: true });
+				this.files.set(path, data);
+			},
+			write: async (path, data) => {
+				this.writes.push({ path, data, binary: false });
+				this.files.set(path, data);
+			},
+		};
+	}
+
+	async create(path, content) {
+		this.files.set(path, content);
+		return { path };
+	}
+
+	async createFolder(path) {
+		this.folders.add(path);
+	}
+
+	async modify(file, content) {
+		this.files.set(file.path, content);
+	}
+
+	async modifyBinary(file, data) {
+		this.writes.push({ path: file.path, data, binary: true });
+		this.files.set(file.path, data);
+	}
+
+	getFileByPath(path) {
+		return this.files.has(path) ? { path } : null;
+	}
+
+	getAbstractFileByPath(path) {
+		return this.files.has(path) ? { path } : null;
+	}
+}
 export class PluginSettingTab {}
 export class Setting {}
 export class Modal {}

@@ -52,11 +52,15 @@ export default class ObAirtableFetcher extends Plugin {
 		// 确保每个fetchSource都有唯一ID，并对apiKey解码
 		this.settings.fetchSources.forEach(
 			(fetchSource: FetchSourceSetting) => {
-				if (!fetchSource.id) {
-					fetchSource.id = this.generateUniqueId();
-				}
-				// 解码apiKey
-				if (fetchSource.apiKey) {
+			if (!fetchSource.id) {
+				fetchSource.id = this.generateUniqueId();
+			}
+			// 旧源没有附件配置时补默认关（保守兼容，不写迁移脚本）
+			if (!fetchSource.attachmentSync) {
+				fetchSource.attachmentSync = { enabled: false };
+			}
+			// 解码apiKey
+			if (fetchSource.apiKey) {
 					fetchSource.apiKey = decodeBase64(fetchSource.apiKey);
 				}
 			}

@@ -72,4 +72,18 @@ export default {
 	"Notes updated in the past month": "Notes updated in the past month",
 	"All notes": "All notes",
 	"fetched successfully": "fetched successfully",
+	"Attachment download skipped: ": "Attachment download skipped: ",
+	"Attachment missing in field: ": "Attachment missing in field: ",
+	"Attachment fetch failed: ": "Attachment fetch failed: ",
+	"Attachment parts incomplete, missing: ":
+		"Attachment parts incomplete, missing: ",
+	"Attachment size or hash mismatch: ": "Attachment size or hash mismatch: ",
+	"Attachment restored: ": "Attachment restored: ",
+	"Required columns missing, fetch source skipped: ":
+		"Required columns missing, fetch source skipped: ",
+	"Fetch failed repeatedly, stopped: ": "Fetch failed repeatedly, stopped: ",
+	"Unsafe path ignored: ": "Unsafe path ignored: ",
+	"IOTO-英文": "IOTO-English",
+	"IOTO-简中": "IOTO-Simplified Chinese",
+	"IOTO-繁中": "IOTO-Traditional Chinese",
 };
