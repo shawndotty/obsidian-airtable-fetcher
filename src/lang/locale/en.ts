@@ -45,6 +45,7 @@ export default {
 	"The Airtable URL For This Fetch Source":
 		"The Airtable URL For This Fetch Source",
 	"https://airtable.com/app...": "https://airtable.com/app...",
+	"Open URL in browser": "Open URL in browser",
 	"API Key": "API Key",
 	"Your Airtable API key": "Your Airtable API key",
 	"Enter your API key": "Enter your API key",

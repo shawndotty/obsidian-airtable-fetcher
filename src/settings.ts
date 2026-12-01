@@ -361,18 +361,6 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 					cls: "fetch-source-card-content",
 				});
 
-				// 附件同步状态：仅开启源显示；作为卡片内容区的信息行，不再占用头部图标栏
-				if (fetchSource.attachmentSync?.enabled === true) {
-					const syncEl = cardContent.createEl("div", {
-						cls: "fetch-source-info",
-					});
-					setIcon(syncEl.createEl("span", { cls: "info-label" }), "paperclip");
-					syncEl.createEl("span", {
-						text: t("Attachment sync on"),
-						cls: "info-value",
-					});
-				}
-
 				// URL信息
 				if (fetchSource.url) {
 					const urlEl = cardContent.createEl("div", {
@@ -385,6 +373,19 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 					urlEl.createEl("span", {
 						text: fetchSource.url,
 						cls: "info-value",
+					});
+
+					// 在浏览器中打开 URL
+					const openBtn = urlEl.createEl("button", {
+						cls: "fetch-source-action-btn url-open-btn",
+						attr: {
+							"aria-label": t("Open URL in browser"),
+						},
+					});
+					setIcon(openBtn, "external-link");
+					openBtn.addEventListener("click", (e) => {
+						e.stopPropagation();
+						window.open(fetchSource.url);
 					});
 				}
 
@@ -414,6 +415,18 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 					});
 					keyEl.createEl("span", {
 						text: t("••••••••"),
+						cls: "info-value",
+					});
+				}
+
+				// 附件同步状态：仅开启源显示；作为卡片内容区的信息行，不再占用头部图标栏
+				if (fetchSource.attachmentSync?.enabled === true) {
+					const syncEl = cardContent.createEl("div", {
+						cls: "fetch-source-info",
+					});
+					setIcon(syncEl.createEl("span", { cls: "info-label" }), "paperclip");
+					syncEl.createEl("span", {
+						text: t("Attachment sync on"),
 						cls: "info-value",
 					});
 				}

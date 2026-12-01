@@ -35,6 +35,7 @@ export default {
 	"Fetch Source URL": "数据源 URL",
 	"The Airtable URL For This Fetch Source": "此数据源的 Airtable URL",
 	"https://airtable.com/app...": "https://airtable.com/app...", // URL示例不翻译
+	"Open URL in browser": "在浏览器中打开 URL",
 	"API Key": "API 密钥",
 	"Your Airtable API key": "您的 Airtable API 密钥",
 	"Enter your API key": "输入您的 API 密钥",

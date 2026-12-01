@@ -175,3 +175,13 @@ If your plugin does not need CSS, delete this file.
 .visibility-toggle-btn:hover {
 	color: var(--text-normal);
 }
+/* 「高级」折叠块与上方内容之间的间隙与分隔横线 */
+.fetch-source-edit-modal .fetch-source-advanced {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+/* 卡片 URL 行的外链按钮更紧凑 */
+.fetch-source-info .url-open-btn {
+	padding: 2px;
+}

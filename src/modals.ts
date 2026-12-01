@@ -73,6 +73,14 @@ export class FetchSourceEditModal extends Modal {
 					.onChange((value) => {
 						this.fetchSource.url = value;
 					})
+			)
+			.addExtraButton((btn) =>
+				btn
+					.setIcon("external-link")
+					.setTooltip(t("Open URL in browser"))
+					.onClick(() => {
+						if (this.fetchSource.url) window.open(this.fetchSource.url);
+					})
 			);
 
 		// API Key设置
@@ -147,14 +155,7 @@ export class FetchSourceEditModal extends Modal {
 					})
 			);
 
-		// 附件下载分区
-		new Setting(container)
-			.setName(t("Attachment Download"))
-			.setDesc(
-			t(
-				"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes."
-			)
-			);
+		// 附件下载分区：开关 + 按需显示的全宽说明
 		new Setting(container)
 			.setName(t("Enable attachment download"))
 			.addToggle((toggle) =>
@@ -165,10 +166,21 @@ export class FetchSourceEditModal extends Modal {
 							this.fetchSource,
 							value
 						);
+						descEl.style.display = value ? "" : "none";
 					})
 			);
+		const descEl = container.createEl("div", {
+			cls: "setting-item-description attachment-download-description",
+			text: t(
+				"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes."
+			),
+		});
+		descEl.style.display =
+			this.fetchSource.attachmentSync?.enabled === true ? "" : "none";
+
+		// 顶层「高级」：跳过附件下载 + 字段自定义（方案 B）
 		const advanced = container.createEl("details", {
-			cls: "attachment-download-advanced",
+			cls: "fetch-source-advanced",
 		});
 		advanced.createEl("summary", { text: t("Advanced") });
 		new Setting(advanced)
@@ -187,7 +199,7 @@ export class FetchSourceEditModal extends Modal {
 			);
 
 		// 字段自定义（唯一入口）：9 项统一字段表，留空 = 默认值
-		const fieldDetails = container.createEl("details", {
+		const fieldDetails = advanced.createEl("details", {
 			cls: "field-names-advanced",
 		});
 		fieldDetails.createEl("summary", { text: t("Field names") });
