@@ -73,6 +73,14 @@ export default {
 	"Notes updated in the past month": "Notes updated in the past month",
 	"All notes": "All notes",
 	"fetched successfully": "fetched successfully",
+	"Fetching...": "Fetching...",
+	"Waiting for date selection…": "Waiting for date selection…",
+	"Fetching page {{page}}, {{count}} records":
+		"Fetching page {{page}}, {{count}} records",
+	"Writing notes {{done}}/{{total}}": "Writing notes {{done}}/{{total}}",
+	"Fetch finished": "Fetch finished",
+	"Created {{created}}, updated {{updated}}, failed {{failed}}, skipped {{skipped}}":
+		"Created {{created}}, updated {{updated}}, failed {{failed}}, skipped {{skipped}}",
 	"Attachment download skipped: ": "Attachment download skipped: ",
 	"Attachment missing in field: ": "Attachment missing in field: ",
 	"Attachment fetch failed: ": "Attachment fetch failed: ",

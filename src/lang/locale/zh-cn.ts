@@ -61,6 +61,14 @@ export default {
 	"Notes updated in the past month": "过去一个月更新的笔记",
 	"All notes": "所有笔记",
 	"fetched successfully": "获取成功",
+	"Fetching...": "正在获取…",
+	"Waiting for date selection…": "等待选择日期范围…",
+	"Fetching page {{page}}, {{count}} records":
+		"已拉取 {{count}} 条（第 {{page}} 页）",
+	"Writing notes {{done}}/{{total}}": "正在写入 {{done}}/{{total}}",
+	"Fetch finished": "获取完成",
+	"Created {{created}}, updated {{updated}}, failed {{failed}}, skipped {{skipped}}":
+		"新建 {{created}}，更新 {{updated}}，失败 {{failed}}，跳过 {{skipped}}",
 	"Attachment download skipped: ": "已跳过附件下载: ",
 	"Attachment missing in field: ": "字段中无附件: ",
 	"Attachment fetch failed: ": "附件获取失败: ",

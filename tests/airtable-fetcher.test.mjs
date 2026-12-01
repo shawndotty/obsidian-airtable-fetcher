@@ -140,3 +140,35 @@ test('getAllRecordsFromTable 合并两页记录，第二页 URL 带 offset=NEXT'
 		restore();
 	}
 });
+
+test('fetchData 在 suggester.open() 之后调用一次 onDatePromptOpen', async () => {
+	const source = {
+		name: 'Demo',
+		url: 'https://airtable.com/appABC/tblDEF/viwGHI',
+		apiKey: 'SECRET',
+		path: 'Notes',
+		willExport: true,
+	};
+	const originalOpen = FuzzySuggestModal.prototype.open;
+	let opened = false;
+	FuzzySuggestModal.prototype.open = function () {
+		opened = true;
+		const items = this.getItems();
+		if (items.length) this.onChooseItem(items[0], {});
+	};
+	let calls = 0;
+	let openedWhenCalled = null;
+	const { restore } = stubFetch([{ records: [], offset: '' }]);
+	try {
+		const fetcher = new AirtableFetcher(source, { vault: {} }, () => {
+			calls += 1;
+			openedWhenCalled = opened;
+		});
+		await fetcher.fetchData();
+		assert.equal(calls, 1);
+		assert.equal(openedWhenCalled, true);
+	} finally {
+		restore();
+		FuzzySuggestModal.prototype.open = originalOpen;
+	}
+});

@@ -74,3 +74,18 @@ export interface DateFilterOption {
 	name: string;
 	value: number;
 }
+
+/** 获取过程的进度事件：AirtableFetcher / AttachmentSyncer 只上报，面板只展示。 */
+export type FetchProgressEvent =
+	| { type: "stage-start"; stage: "fetch" | "write"; total?: number }
+	| { type: "fetch-progress"; pages: number; records: number }
+	| { type: "write-progress"; done: number; total: number }
+	| { type: "current-item"; text: string }
+	| { type: "item-error"; text: string }
+	| {
+			type: "finished";
+			created: number;
+			updated: number;
+			failed: number;
+			skipped: number;
+	};

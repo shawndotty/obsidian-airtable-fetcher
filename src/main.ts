@@ -1,9 +1,10 @@
-import { Notice, Plugin } from "obsidian";
+import { Plugin } from "obsidian";
 import { t } from "./lang/helpers";
 import { encodeBase64, decodeBase64 } from "./utils";
 import type { FetchSourceSetting, ObAirtableFetcherSettings } from "./types";
 import { FetchSourceSettingsTab } from "./settings";
 import { AirtableFetcher } from "./airtable-fetcher";
+import { FetchProgressPanel } from "./progress-panel";
 
 // 扩展 App 类型以包含 commands 属性
 declare module "obsidian" {
@@ -100,16 +101,28 @@ export default class ObAirtableFetcher extends Plugin {
 					id: commandId,
 					name: t("Fetch {{name}}", { name: fetchSource.name }),
 					callback: async () => {
-						// 实际执行操作 - 这里示例为打开URL
-
-						await new AirtableFetcher(
-							fetchSource,
-							this.app
-						).createOrUpdateNotesInOBFromSourceTable(fetchSource);
-
-						new Notice(
-							`${fetchSource.name} ${t("fetched successfully")}`
+						const panel = new FetchProgressPanel(
+							`${fetchSource.name} · ${t("Fetching...")}`
 						);
+						try {
+							await new AirtableFetcher(
+								fetchSource,
+								this.app,
+								() =>
+									panel.handle({
+										type: "current-item",
+										text: t("Waiting for date selection…"),
+									}),
+								(event) => panel.handle(event)
+							).createOrUpdateNotesInOBFromSourceTable(fetchSource);
+						} catch (error) {
+							panel.fail(
+								error instanceof Error ? error.message : String(error)
+							);
+						} finally {
+							// 兜底：未收到 finished 也未 fail 时销毁，避免幽灵面板
+							panel.disposeIfPending();
+						}
 					},
 				});
 

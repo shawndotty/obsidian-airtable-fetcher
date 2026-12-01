@@ -56,12 +56,13 @@ function stubFetch(handler) {
 	return { calls, restore: () => { global.fetch = original; } };
 }
 
-function makeSyncer(vault, source = makeSource()) {
+function makeSyncer(vault, source = makeSource(), events = null) {
 	return new sync.AttachmentSyncer(vault, {
 		apiKey: source.apiKey,
 		apiUrlRoot: 'https://api.airtable.com/v0/',
 		baseId: 'appABC',
 		tableId: 'tblDEF',
+		onEvent: events ? (event) => events.push(event) : undefined,
 	});
 }
 
@@ -347,7 +348,7 @@ test('size 不符零写入，hash 不符零写入', async () => {
 	const source = makeSource({ attachmentSync: { enabled: true } });
 	const config = configOf(source);
 	const attachment = [{ id: 'p1', filename: 'pic.part01-01.png', url: 'https://signed/p1' }];
-	clearNotices();
+	const events = [];
 	const { restore } = stubFetch(() => okBytes(new Uint8Array([1, 2, 3])));
 	try {
 		for (const meta of [
@@ -355,7 +356,7 @@ test('size 不符零写入，hash 不符零写入', async () => {
 			{ AttachmentChunks: 1, AttachmentSize: 3, AttachmentHash: 'deadbeef' },
 		]) {
 			const vault = new Vault();
-			const outcome = await makeSyncer(vault).restoreAttachmentFromRecord(
+			const outcome = await makeSyncer(vault, source, events).restoreAttachmentFromRecord(
 				'rec1',
 				{ Attachment: attachment, ...meta },
 				'pic', 'png', 'Notes', config
@@ -363,7 +364,8 @@ test('size 不符零写入，hash 不符零写入', async () => {
 			assert.equal(outcome.failed, 1);
 			assert.equal(vault.writes.length, 0);
 		}
-		assert.ok(notices.some((m) => m.includes('size or hash mismatch') || m.includes('大小或哈希不符')));
+		assert.ok(events.some((event) => event.type === 'item-error'
+			&& (event.text.includes('size or hash mismatch') || event.text.includes('大小或哈希不符'))));
 	} finally {
 		restore();
 	}

@@ -104,7 +104,12 @@ export const notices = [];
 export class Notice {
 	constructor(message) {
 		this.message = message;
+		this.hidden = false;
 		notices.push(message);
+	}
+
+	hide() {
+		this.hidden = true;
 	}
 }
 

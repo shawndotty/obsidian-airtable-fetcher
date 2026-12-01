@@ -15,9 +15,12 @@
  * 缺片不拼、校验不符不写，绝不落半成品。与蓝本的差异：配置来自逐 fetchSource 的
  * ResolvedAttachmentConfig，makeRecordApiUrl 用本插件的 baseId/tableId 口径。
  */
-import { Notice } from "obsidian";
 import { t } from "./lang/helpers";
-import type { RecordFields, ResolvedAttachmentConfig } from "./types";
+import type {
+	FetchProgressEvent,
+	RecordFields,
+	ResolvedAttachmentConfig,
+} from "./types";
 
 const PART_SUFFIX_PATTERN = /\.(?:part(\d+)-(\d+))\.([^.]+)$/i;
 
@@ -160,6 +163,8 @@ export interface AttachmentSyncerOptions {
 	apiUrlRoot: string;
 	baseId: string;
 	tableId: string;
+	/** 逐文件进度事件；面板是唯一消费者，不传则静默。 */
+	onEvent?: (event: FetchProgressEvent) => void;
 }
 
 export class AttachmentSyncer {
@@ -169,6 +174,15 @@ export class AttachmentSyncer {
 	constructor(vault: AttachmentVault, options: AttachmentSyncerOptions) {
 		this.vault = vault;
 		this.options = options;
+	}
+
+	/** 事件发送包一层 try/catch：面板异常绝不打断附件还原。 */
+	private safeEmit(event: FetchProgressEvent): void {
+		try {
+			this.options.onEvent?.(event);
+		} catch (error) {
+			console.error("Fetch progress panel error:", error);
+		}
 	}
 
 	/** 本源口径的 record API URL（签名 URL 过期时按 recordId 刷新用）。 */
@@ -328,7 +342,10 @@ export class AttachmentSyncer {
 
 		if (config.skipDownload) {
 			outcome.skipped += 1;
-			new Notice(t("Attachment download skipped: ") + validFileName);
+			this.safeEmit({
+				type: "item-error",
+				text: t("Attachment download skipped: ") + validFileName,
+			});
 			return outcome;
 		}
 
@@ -343,7 +360,10 @@ export class AttachmentSyncer {
 				result.reason === "no-attachment" || !result.groups.length
 					? t("Attachment missing in field: ")
 					: t("Attachment fetch failed: ");
-			new Notice(prefix + validFileName + ` (${config.fieldNames.attachment})`);
+			this.safeEmit({
+				type: "item-error",
+				text: prefix + validFileName + ` (${config.fieldNames.attachment})`,
+			});
 			return outcome;
 		}
 
@@ -362,13 +382,15 @@ export class AttachmentSyncer {
 					);
 					outcome.raw += 1;
 				}
-				new Notice(
-					t("Attachment parts incomplete, missing: ") +
+				this.safeEmit({
+					type: "item-error",
+					text:
+						t("Attachment parts incomplete, missing: ") +
 						validFileName +
 						" [" +
 						group.missing.join(",") +
-						"]"
-				);
+						"]",
+				});
 				continue;
 			}
 
@@ -383,20 +405,30 @@ export class AttachmentSyncer {
 				group.meta.size !== bytes.length
 			) {
 				outcome.failed += 1;
-				new Notice(t("Attachment size or hash mismatch: ") + validFileName);
+				this.safeEmit({
+					type: "item-error",
+					text: t("Attachment size or hash mismatch: ") + validFileName,
+				});
 				continue;
 			}
 			if (group.meta.hash && group.meta.hash !== shortHash(bytes)) {
 				outcome.failed += 1;
-				new Notice(t("Attachment size or hash mismatch: ") + validFileName);
+				this.safeEmit({
+					type: "item-error",
+					text: t("Attachment size or hash mismatch: ") + validFileName,
+				});
 				continue;
 			}
 
 			await this.writeAttachmentFileIfChanged(targetPath, bytes);
 			outcome.restored += 1;
-			new Notice(
-				t("Attachment restored: ") + validFileName + ` (${group.parts.length})`
-			);
+			this.safeEmit({
+				type: "current-item",
+				text:
+					t("Attachment restored: ") +
+					validFileName +
+					` (${group.parts.length})`,
+			});
 		}
 
 		return outcome;

@@ -32,12 +32,12 @@ test('发现 en / zh-cn / zh-tw 三份词典', () => {
 	assert.deepEqual(names, ['en', 'zh-cn', 'zh-tw']);
 });
 
-test('三份词典 key 集合完全一致（各 76 个）', async () => {
+test('三份词典 key 集合完全一致（各 82 个）', async () => {
 	const dicts = {};
 	for (const name of names) dicts[name] = await loadDictionary(name);
 	const enKeys = Object.keys(dicts.en).sort();
 	// 新增/删除词典 key 时同步更新此快照值
-	assert.equal(enKeys.length, 76);
+	assert.equal(enKeys.length, 82);
 	for (const name of names) {
 		assert.deepEqual(Object.keys(dicts[name]).sort(), enKeys, `${name} 的 key 集合应与 en 一致`);
 	}

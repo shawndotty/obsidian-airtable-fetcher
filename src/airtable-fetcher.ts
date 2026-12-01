@@ -7,6 +7,7 @@ import {
 	Record,
 	DateFilterOption,
 	ResolvedAttachmentConfig,
+	FetchProgressEvent,
 } from "./types";
 import type { AttachmentVault as VaultLike } from "./attachment-sync";
 import { DateFilterSuggester } from "./suggesters";
@@ -25,12 +26,28 @@ export class AirtableFetcher {
 	/** 列预检缓存，按 fetchSource.id —— 防止多源同表但不同 apiKey/scope 串味。 */
 	private columnsCache: Map<string, Set<string>> = new Map();
 
-	constructor(private readonly fetchSource: FetchSourceSetting, app: App) {
+	constructor(
+		private readonly fetchSource: FetchSourceSetting,
+		app: App,
+		/** 日期选择窗口出现后立即回调；用于收起命令侧的等待提示 */
+		private readonly onDatePromptOpen?: () => void,
+		/** 进度事件回调；面板是唯一消费者，取数器不关心 UI */
+		private readonly onEvent?: (event: FetchProgressEvent) => void
+	) {
 		this.apiKey = fetchSource.apiKey;
 		this.app = app;
 		this.vault = app.vault;
 		this.dataBaseIDs = this.extractAirtableIds(fetchSource.url);
 		this.apiUrlRoot = `https://api.airtable.com/v0/`;
+	}
+
+	/** 进度事件只在需要时上抛；面板异常绝不能中断同步。 */
+	private emit(event: FetchProgressEvent): void {
+		try {
+			this.onEvent?.(event);
+		} catch (error) {
+			console.error("Fetch progress panel error:", error);
+		}
 	}
 
 	extractAirtableIds(url: string): AirtableIds {
@@ -97,6 +114,7 @@ export class AirtableFetcher {
 				return item;
 			};
 			suggester.open();
+			this.onDatePromptOpen?.();
 		});
 		// 附件源不生成日期公式：附件表没有 UpdatedIn，生成会整表报错。
 		// 未开附件时日期列名走 fieldNames.updatedIn（未改即 UpdatedIn，现状零变化）。
@@ -217,14 +235,11 @@ export class AirtableFetcher {
 		// 先预检、再取数；缺列时整源跳过，避免逐文件静默失败
 		if (config.enabled && !(await this.precheckColumns(config))) return;
 
+		this.emit({ type: "stage-start", stage: "fetch" });
 		const records: Record[] = await this.fetchData(config);
 		let notesToCreateOrUpdate: Record[] = records;
-		console.dir(notesToCreateOrUpdate);
-		new Notice(
-			t("There are {{count}} files needed to be updated or created.", {
-				count: notesToCreateOrUpdate.length.toString(),
-			})
-		);
+		const total = records.length;
+		this.emit({ type: "stage-start", stage: "write", total });
 
 		const syncer = config.enabled
 			? new AttachmentSyncer(this.vault as unknown as VaultLike, {
@@ -232,8 +247,15 @@ export class AirtableFetcher {
 					apiUrlRoot: this.apiUrlRoot,
 					baseId: this.dataBaseIDs.baseId,
 					tableId: this.dataBaseIDs.tableId,
+					onEvent: (event) => this.emit(event),
 			})
 			: null;
+
+		let created = 0;
+		let updated = 0;
+		let failed = 0;
+		let skipped = 0;
+		let done = 0;
 
 		while (notesToCreateOrUpdate.length > 0) {
 			const toDealNotes = notesToCreateOrUpdate.slice(0, 10);
@@ -269,7 +291,7 @@ export class AirtableFetcher {
 					extension &&
 					extension !== "md"
 				) {
-					await syncer.restoreAttachmentFromRecord(
+					const outcome = await syncer.restoreAttachmentFromRecord(
 						record.id || "",
 						note,
 						validFileName,
@@ -277,6 +299,10 @@ export class AirtableFetcher {
 						folderPath,
 						config
 					);
+					created += outcome.restored;
+					updated += outcome.raw;
+					skipped += outcome.skipped;
+					failed += outcome.failed;
 					continue;
 				}
 
@@ -293,36 +319,36 @@ export class AirtableFetcher {
 					typeof contentValue === "string" ? contentValue : "";
 				if (!noteExists) {
 					await this.vault.create(notePath, noteContent as string);
+					created += 1;
 				} else if (noteExists && notePath.startsWith(".")) {
-					await this.vault.adapter
-						.write(notePath, noteContent)
-						.catch((r: unknown) => {
-							new Notice(
-								t("Failed to write file: {{error}}", {
-									error:
-										r instanceof Error ? r.message : String(r),
-								})
-							);
-						});
+					try {
+						await this.vault.adapter.write(notePath, noteContent);
+						updated += 1;
+					} catch (r) {
+						failed += 1;
+						new Notice(
+							t("Failed to write file: {{error}}", {
+								error: r instanceof Error ? r.message : String(r),
+							})
+						);
+					}
 				} else {
 					const file = this.app.vault.getFileByPath(notePath);
 					if (file) {
 						await this.vault.modify(file, noteContent as string);
 						await new Promise((r) => setTimeout(r, 100));
+						updated += 1;
+					} else {
+						failed += 1;
 					}
 				}
 			}
+			done += toDealNotes.length;
 			notesToCreateOrUpdate = notesToCreateOrUpdate.slice(10);
-			if (notesToCreateOrUpdate.length) {
-				new Notice(
-					t("There are {{count}} files needed to be processed.", {
-						count: notesToCreateOrUpdate.length.toString(),
-					})
-				);
-			} else {
-				new Notice(t("All Finished."));
-			}
+			this.emit({ type: "write-progress", done, total });
 		}
+
+		this.emit({ type: "finished", created, updated, failed, skipped });
 	}
 
 	convertToValidFileName(fileName: string): string {
@@ -339,6 +365,7 @@ export class AirtableFetcher {
 	async getAllRecordsFromTable(url: string): Promise<Record[]> {
 		let records: Record[] = [];
 		let offset = "";
+		let pages = 0;
 		let consecutiveFailures = 0;
 		for (;;) {
 			try {
@@ -350,16 +377,13 @@ export class AirtableFetcher {
 				const responseObj = { json: responseData };
 				const data = responseObj.json as { records?: Record[]; offset?: string };
 				records = records.concat(data.records || []);
-				new Notice(
-					t("Got {{count}} records", {
-						count: records.length.toString(),
-					})
-				);
+				pages += 1;
+				this.emit({ type: "fetch-progress", pages, records: records.length });
 				offset = data.offset || "";
 				consecutiveFailures = 0;
 				if (!offset) break;
 			} catch (error) {
-				console.dir(error);
+				console.error(error);
 				consecutiveFailures += 1;
 				if (consecutiveFailures >= MAX_FETCH_FAILURES) {
 					new Notice(
