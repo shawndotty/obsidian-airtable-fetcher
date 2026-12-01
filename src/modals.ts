@@ -1,6 +1,10 @@
 import { App, Modal, Setting } from "obsidian";
 import { t } from "./lang/helpers";
 import { FetchSourceSetting } from "./types";
+import {
+	setAttachmentEnabled,
+	setAttachmentSkipDownload,
+} from "./attachment-fields";
 import { setIcon } from "obsidian";
 
 export class FetchSourceEditModal extends Modal {
@@ -13,7 +17,13 @@ export class FetchSourceEditModal extends Modal {
 		onSave: (fetchSource: FetchSourceSetting) => void
 	) {
 		super(app);
-		this.fetchSource = { ...fetchSource }; // 创建副本
+		// 显式展开嵌套层：attachmentSync 是共享引用，浅拷贝会让「取消」也生效
+		this.fetchSource = {
+			...fetchSource,
+			attachmentSync: fetchSource.attachmentSync
+				? { ...fetchSource.attachmentSync }
+				: undefined,
+		};
 		this.onSave = onSave;
 	}
 
@@ -129,6 +139,50 @@ export class FetchSourceEditModal extends Modal {
 					.setValue(this.fetchSource.willExport)
 					.onChange((value) => {
 						this.fetchSource.willExport = value;
+					})
+			);
+
+		// 附件下载分区
+		new Setting(container)
+			.setName(t("Attachment Download"))
+			.setDesc(
+				t(
+					"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes."
+				)
+			);
+		new Setting(container)
+			.setName(t("Enable attachment download"))
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.fetchSource.attachmentSync?.enabled === true)
+					.onChange((value) => {
+						this.fetchSource = setAttachmentEnabled(
+							this.fetchSource,
+							value
+						);
+					})
+			);
+		new Setting(container).setName(
+			t(
+				"Attachment column names are fixed in English. Custom column names are not supported yet."
+			)
+		);
+		const advanced = container.createEl("details", {
+			cls: "attachment-download-advanced",
+		});
+		advanced.createEl("summary", { text: t("Advanced") });
+		new Setting(advanced)
+			.setName(t("Skip downloading attachments"))
+			.addToggle((toggle) =>
+				toggle
+					.setValue(
+						this.fetchSource.attachmentSync?.skipDownload === true
+					)
+					.onChange((value) => {
+						this.fetchSource = setAttachmentSkipDownload(
+							this.fetchSource,
+							value
+						);
 					})
 			);
 

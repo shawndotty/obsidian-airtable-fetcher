@@ -47,6 +47,7 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 							apiKey: "",
 							path: "",
 							willExport: true,
+							attachmentSync: { enabled: false },
 							id: this.plugin.generateUniqueId(), // 生成新ID
 						});
 						this.plugin.saveSettings();
@@ -359,6 +360,18 @@ export class FetchSourceSettingsTab extends PluginSettingTab {
 				const cardContent = card.createEl("div", {
 					cls: "fetch-source-card-content",
 				});
+
+				// 附件同步状态：仅开启源显示；作为卡片内容区的信息行，不再占用头部图标栏
+				if (fetchSource.attachmentSync?.enabled === true) {
+					const syncEl = cardContent.createEl("div", {
+						cls: "fetch-source-info",
+					});
+					setIcon(syncEl.createEl("span", { cls: "info-label" }), "paperclip");
+					syncEl.createEl("span", {
+						text: t("Attachment sync on"),
+						cls: "info-value",
+					});
+				}
 
 				// URL信息
 				if (fetchSource.url) {

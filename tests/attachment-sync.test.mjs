@@ -93,35 +93,30 @@ test('concatBytes 乱序拼接 + shortHash 稳定且区分字节', () => {
 	assert.notEqual(hash, sync.shortHash(new Uint8Array([1, 2, 4])));
 });
 
-test('三套列名预设 + 默认关 + 缺省保持现状四列', () => {
-	assert.equal(fieldTools.resolveFieldNames(null).title, 'Title');
-	assert.equal(fieldTools.resolveFieldNames(null).content, 'MD');
-	assert.equal(fieldTools.resolveFieldNames(null).updatedTime, 'UpdatedIn');
-	const cn = fieldTools.resolveFieldNames(makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中' } },
+test('固定英文列名 + 默认关 + 缺省四列', () => {
+	const names = fieldTools.ATTACHMENT_FIELD_NAMES;
+	assert.equal(names.title, 'Title');
+	assert.equal(names.content, 'MD');
+	assert.equal(names.subFolder, 'SubFolder');
+	assert.equal(names.folder, 'Folder');
+	assert.equal(names.extension, 'Extension');
+	assert.equal(names.attachment, 'Attachment');
+	assert.equal(names.chunks, 'AttachmentChunks');
+	assert.equal(names.size, 'AttachmentSize');
+	assert.equal(names.hash, 'AttachmentHash');
+	assert.equal(names.updatedTime, 'UpdatedTime');
+	// 任何源（含残留 fieldNames 的老配置）都只拿固定英文列名
+	const legacy = configOf(makeSource({
+		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中', title: '标题' } },
 	}));
-	assert.equal(cn.title, '标题');
-	assert.equal(cn.folder, '路径');
-	assert.equal(cn.extension, '扩展名');
-	assert.equal(cn.attachment, '附件');
-	assert.equal(cn.chunks, 'AttachmentChunks');
-	assert.equal(cn.updatedTime, '更新时间');
-	const tw = fieldTools.resolveFieldNames(makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-繁中' } },
-	}));
-	assert.equal(tw.title, '標題');
-	assert.equal(tw.folder, '路徑');
-	// 逐项手改覆盖预设
-	const custom = fieldTools.resolveFieldNames(makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-英文', title: 'Name' } },
-	}));
-	assert.equal(custom.title, 'Name');
-	assert.equal(fieldTools.resolveAttachmentConfig(null).enabled, false);
-	assert.equal(fieldTools.resolveAttachmentConfig(null).attachmentField, 'Attachment');
+	assert.deepEqual(legacy.fieldNames, names);
+	assert.equal(legacy.enabled, true);
+	assert.equal(configOf(null).enabled, false);
+	assert.equal('attachmentField' in configOf(null), false);
 });
 
-// ── 2-3. 取数列与中文预设 ─────────────────────────────────────
-test('未开附件（无映射）时取数 URL 与现状四列逐字一致', async () => {
+// ── 2-3. 取数列 ───────────────────────────────────────────────
+test('未开附件时取数 URL 与现状四列逐字一致', async () => {
 	const { calls, restore } = stubFetch(() => okJson({ records: [], offset: '' }));
 	try {
 		await new AirtableFetcher(makeSource(), { vault: {} }).fetchData();
@@ -135,27 +130,27 @@ test('未开附件（无映射）时取数 URL 与现状四列逐字一致', asy
 	}
 });
 
-test('开启附件时取数 URL 含映射后的四列，且不带日期公式', async () => {
-	const source = makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中' } },
-	});
+test('开启附件时取数 URL 含固定英文列，且不带日期公式', async () => {
+	const source = makeSource({ attachmentSync: { enabled: true } });
 	const { calls, restore } = stubFetch(() => okJson({ records: [], offset: '' }));
 	try {
 		await new AirtableFetcher(source, { vault: {} }).fetchData();
 		const url = decodeURIComponent(calls[0].url);
-		for (const field of ['标题', '附件', 'AttachmentChunks', 'AttachmentSize', 'AttachmentHash']) {
+		for (const field of [
+			'Title', 'MD', 'SubFolder', 'Folder', 'Extension', 'UpdatedTime',
+			'Attachment', 'AttachmentChunks', 'AttachmentSize', 'AttachmentHash',
+		]) {
 			assert.ok(url.includes(`fields[]=${field}`), `缺字段 ${field}`);
 		}
+		assert.ok(!url.includes('UpdatedIn'));
 		assert.ok(!url.includes('filterByFormula'));
 	} finally {
 		restore();
 	}
 });
 
-test('附件源不生成日期公式（含英文预设）', async () => {
-	const source = makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-英文' } },
-	});
+test('附件源不生成日期公式', async () => {
+	const source = makeSource({ attachmentSync: { enabled: true } });
 	const { calls, restore } = stubFetch(() => okJson({ records: [], offset: '' }));
 	try {
 		await new AirtableFetcher(source, { vault: {} }).fetchData();
@@ -172,11 +167,8 @@ function metaTables(fields) {
 
 test('列预检：缺必需列时只发一次 meta 并跳过整源', async () => {
 	clearNotices();
-	const source = makeSource({
-		id: 'src1',
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中' } },
-	});
-	const columns = ['标题', '路径', '扩展名', '附件'];
+	const source = makeSource({ id: 'src1', attachmentSync: { enabled: true } });
+	const columns = ['Title', 'Folder', 'Extension', 'Attachment'];
 	const { calls, restore } = stubFetch((url) => {
 		if (url.includes('/meta/')) return metaTables(columns);
 		return okJson({ records: [], offset: '' });
@@ -230,13 +222,13 @@ test('附件记录命中分流：不写 .md，record.id 透传到刷新链路', 
 	const source = makeSource({
 		id: 'src1',
 		path: 'Notes',
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中' } },
+		attachmentSync: { enabled: true },
 	});
 	const recordFields = {
-		'标题': 'pic',
-		'路径': 'Notes/Sub',
-		'扩展名': 'png',
-		'附件': [{ id: 'a1', filename: 'pic.part01-01.png', url: 'https://signed/part1' }],
+		Title: 'pic',
+		Folder: 'Notes/Sub',
+		Extension: 'png',
+		Attachment: [{ id: 'a1', filename: 'pic.part01-01.png', url: 'https://signed/part1' }],
 		AttachmentChunks: 1,
 		AttachmentSize: 3,
 		AttachmentHash: sync.shortHash(bytes),
@@ -244,12 +236,12 @@ test('附件记录命中分流：不写 .md，record.id 透传到刷新链路', 
 	const { calls, restore } = stubFetch((url) => {
 		if (url.includes('/meta/')) {
 			return metaTables([
-				'标题', '路径', '扩展名', '附件',
+				'Title', 'Folder', 'Extension', 'Attachment',
 				'AttachmentChunks', 'AttachmentSize', 'AttachmentHash',
 			]);
 		}
 		if (url.includes('api.airtable.com/v0/appABC/tblDEF/rec1')) {
-			return okJson({ fields: { '附件': [{ id: 'a1', url: 'https://fresh/part1' }] } });
+			return okJson({ fields: { Attachment: [{ id: 'a1', url: 'https://fresh/part1' }] } });
 		}
 		if (url === 'https://signed/part1') return failed(403);
 		if (url === 'https://fresh/part1') return okBytes(bytes);
@@ -395,7 +387,7 @@ test('.obsidian/... 路径走 adapter.writeBinary 而非文本 write', async () 
 });
 
 // ── 8. 配置往返 ───────────────────────────────────────────────
-test('loadSettings 为旧源补默认关；saveSettings 深拷贝保留 attachmentSync 与列名映射', async () => {
+test('loadSettings 为旧源补默认关；saveSettings 深拷贝保留 attachmentSync', async () => {
 	const app = { commands: { removeCommand() {} } };
 	const plugin = new ObAirtableFetcher(app, { id: 'obsidian-airtable-fetcher' });
 	const legacy = {
@@ -408,12 +400,12 @@ test('loadSettings 为旧源补默认关；saveSettings 深拷贝保留 attachme
 
 	plugin.settings.fetchSources[0].attachmentSync = {
 		enabled: true,
-		fieldNames: { preset: 'IOTO-简中', title: 'Name' },
+		skipDownload: true,
 	};
 	await plugin.saveSettings();
 	assert.deepEqual(plugin.savedData.fetchSources[0].attachmentSync, {
 		enabled: true,
-		fieldNames: { preset: 'IOTO-简中', title: 'Name' },
+		skipDownload: true,
 	});
 	assert.equal(plugin.settings.fetchSources[0].apiKey, 'SECRET');
 	assert.equal(decodeBase64(plugin.savedData.fetchSources[0].apiKey), 'SECRET');
@@ -422,7 +414,7 @@ test('loadSettings 为旧源补默认关；saveSettings 深拷贝保留 attachme
 test('设置页导出/复制的对象展开语义保留新字段（往返不丢）', () => {
 	const source = {
 		id: 'src1', name: 'Demo', apiKey: 'SECRET', path: '', willExport: true,
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-繁中' } },
+		attachmentSync: { enabled: true, skipDownload: true },
 	};
 	const copy = { ...source };
 	delete copy.id;

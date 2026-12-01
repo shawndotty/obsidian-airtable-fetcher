@@ -54,30 +54,25 @@ DATETIME_DIFF(TODAY(), LAST_MODIFIED_TIME(), 'days')
 
 ### 附件记录用到的表格字段
 
-开启附件同步后，插件会读取以下字段。其中 `AttachmentChunks`、`AttachmentSize`、`AttachmentHash` 三列在所有语言预设中都固定使用英文名。
+附件列名**固定为英文**，暂不支持自定义（列名预设 / 逐项覆盖后续单独再做）。开启附件同步后，插件会读取以下字段：
 
 | 字段名称 | 字段类型 | 是否必须 | 描述 |
 | :------- | :------- | :------- | :--- |
-| `Title`（或对应预设列名） | 单行文本 | **是** | 作为还原后文件的文件名。 |
-| `Attachment`（或对应预设列名） | 附件 (Attachment) | **是** | 存放文件或各分片的附件单元格。 |
+| `Title` | 单行文本 | **是** | 作为还原后文件的文件名。 |
+| `Attachment` | 附件 (Attachment) | **是** | 存放文件或各分片的附件单元格。 |
 | `AttachmentChunks` | 数字 (Number) | **是** | 总分片数。 |
 | `AttachmentSize` | 数字 (Number) | **是** | 完整文件的字节数，用于校验。 |
 | `AttachmentHash` | 单行文本 | **是** | 完整文件的短哈希，用于校验。 |
 | `Folder` / `SubFolder` / `Extension` | 文本或单选 | 否 | 目录优先级：`Folder`（仓库完整路径） > `SubFolder` > 抓取源的目标路径。`Extension` 指定扩展名；缺失时从第一个附件名反推。 |
+| `UpdatedTime` | 数字或日期 | 否 | 附件源的更新时间列；未开附件的老源仍使用 `UpdatedIn` 与日期公式。 |
 
-提供三套列名预设，也可以逐项覆盖任意列名：
-
-| 预设 | 标题 | 路径 | 扩展名 | 附件 | 更新时间 |
-| :--- | :--- | :--- | :----- | :--- | :------- |
-| `IOTO-英文` | `Title` | `Folder` | `Extension` | `Attachment` | `UpdatedTime` |
-| `IOTO-简中` | `标题` | `路径` | `扩展名` | `附件` | `更新时间` |
-| `IOTO-繁中` | `標題` | `路徑` | `擴展名` | `附件` | `更新時間` |
-
-笔记正文列（`MD`）与 `SubFolder` 在三套预设中都保持现有名称。来自 Airtable 的目录名会先做边界校验：`..`、绝对路径和盘符都会被拒绝。
+笔记正文列 `MD` 与 `SubFolder` 保持现有名称。来自 Airtable 的目录名会先做边界校验：`..`、绝对路径和盘符都会被拒绝。表格必须使用上述英文列名，否则整源会被跳过。
 
 ### 如何启用
 
-目前**设置界面里还没有开关**。配置写在插件数据文件中对应抓取源的对象上。关闭 Obsidian，打开仓库的 `.obsidian/plugins/obsidian-airtable-fetcher/data.json`，找到要升级的抓取源，给它加上 `attachmentSync` 对象：
+在插件设置页找到对应抓取源，点击卡片上的编辑（铅笔）按钮，在「附件下载」分区打开「启用附件下载」开关即可，**无需手改 `data.json`**。关闭该开关即恢复原来的笔记生成逻辑；开启源卡片上会出现附件同步徽标，点击可重新打开该源的编辑框。
+
+配置写在对应抓取源对象的 `attachmentSync` 上，其 JSON 形式只有一项：
 
 ```json
 {
@@ -88,19 +83,18 @@ DATETIME_DIFF(TODAY(), LAST_MODIFIED_TIME(), 'days')
   "willExport": true,
   "id": "fetch-source-1234567890123-1234",
   "attachmentSync": {
-    "enabled": true,
-    "fieldNames": { "preset": "IOTO-简中" }
+    "enabled": true
   }
 }
 ```
 
-请按表格实际列名选择预设，也可以逐项覆盖，例如 `"fieldNames": { "preset": "IOTO-简中", "attachment": "我的附件" }`。其他可选项：`attachmentField`（默认取映射后的附件列）、`skipDownload: true`（完全跳过下载，不还原文件）、`extensions`（预留字段，下载侧不做扩展名过滤）。
+高级可选项：`skipDownload: true`（完全跳过下载，不还原文件；在设置页「高级」折叠中）。`extensions` 是预留字段，下载侧不做扩展名过滤，也不在设置页暴露。
 
-保存文件后重新打开 Obsidian（或重载插件），照常运行该源的 `Fetch <源名称>` 命令即可：附件记录会被还原成文件，而不是写成 `.md` 笔记；没有附件、或扩展名为 `md` 的记录仍走原来的笔记逻辑。
+照常运行该源的 `Fetch <源名称>` 命令即可：附件记录会被还原成文件，而不是写成 `.md` 笔记；没有附件、或扩展名为 `md` 的记录仍走原来的笔记逻辑。
 
 注意：
 
--   `enabled: true` 时该源会跳过 `UpdatedIn` 日期公式（附件表不适用），改为抓取上面配置的列。
+-   `enabled: true` 时该源固定抓取上面的英文列，并跳过 `UpdatedIn` 日期公式（附件表不适用）。
 -   取数前插件会通过 Airtable meta 端点预检列名。若令牌没有 `schema.bases:read` 权限（或端点请求失败），预检会被跳过；若能取到列但缺少必需列，则整源跳过并给出提示。
 -   本次只提供下载/还原能力，**没有上传入口**。该能力目前处于「代码预埋 + 单测覆盖」阶段，尚需在真正含附件列的表上做端到端真机验证。
 

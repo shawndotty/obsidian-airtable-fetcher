@@ -63,12 +63,8 @@ export class AirtableFetcher {
 		config: ResolvedAttachmentConfig = resolveAttachmentConfig(this.fetchSource)
 	): Promise<Record[]> {
 		const names = config.fieldNames;
-		const hasMapping = !!(
-			this.fetchSource.attachmentSync &&
-			this.fetchSource.attachmentSync.fieldNames
-		);
-		// 缺省严格保持现状四列；有映射时按映射生成，附件源再追加四列
-		const baseFields = hasMapping
+		// 未开附件严格保持现状四列；附件源固定请求英文列，不再带 UpdatedIn
+		const baseFields = config.enabled
 			? this.uniqueNonEmpty([
 					names.title,
 					names.content,
@@ -81,7 +77,7 @@ export class AirtableFetcher {
 		const fields = config.enabled
 			? this.uniqueNonEmpty([
 					...baseFields,
-					config.attachmentField,
+					names.attachment,
 					names.chunks,
 					names.size,
 					names.hash,
@@ -159,7 +155,7 @@ export class AirtableFetcher {
 		const names = config.fieldNames;
 		const required = this.uniqueNonEmpty([
 			names.title,
-			config.attachmentField,
+			names.attachment,
 			names.chunks,
 			names.size,
 			names.hash,
@@ -264,7 +260,7 @@ export class AirtableFetcher {
 				);
 				await this.createPathIfNeeded(folderPath);
 
-				const attachments = note[config.attachmentField];
+				const attachments = note[names.attachment];
 				const extensionValue = note[names.extension];
 				let extension =
 					typeof extensionValue === "string" ? extensionValue : "";

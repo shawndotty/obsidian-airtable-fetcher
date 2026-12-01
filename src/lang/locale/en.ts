@@ -83,7 +83,13 @@ export default {
 		"Required columns missing, fetch source skipped: ",
 	"Fetch failed repeatedly, stopped: ": "Fetch failed repeatedly, stopped: ",
 	"Unsafe path ignored: ": "Unsafe path ignored: ",
-	"IOTO-英文": "IOTO-English",
-	"IOTO-简中": "IOTO-Simplified Chinese",
-	"IOTO-繁中": "IOTO-Traditional Chinese",
+	"Attachment Download": "Attachment Download",
+	"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes.":
+		"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes.",
+	"Enable attachment download": "Enable attachment download",
+	"Attachment column names are fixed in English. Custom column names are not supported yet.":
+		"Attachment column names are fixed in English. Custom column names are not supported yet.",
+	Advanced: "Advanced",
+	"Skip downloading attachments": "Skip downloading attachments",
+	"Attachment sync on": "Attachment sync on",
 };

@@ -225,7 +225,7 @@ export class AttachmentSyncer {
 
 	/**
 	 * 按附件名分组、按 index 排序、算 missing，逐片取字节。
-	 * meta 的 chunks/size/hash 列名取逐源映射（固定英文三列，可手改）。
+	 * meta 的 chunks/size/hash 列名固定英文三列。
 	 */
 	async downloadAttachmentForRecord(
 		recordId: string,
@@ -233,7 +233,7 @@ export class AttachmentSyncer {
 		config: ResolvedAttachmentConfig
 	): Promise<DownloadResult> {
 		const attachments = (fields as Record<string, unknown>)[
-			config.attachmentField
+			config.fieldNames.attachment
 		];
 		if (!Array.isArray(attachments) || !attachments.length) {
 			return { ok: false, reason: "no-attachment", groups: [] };
@@ -343,7 +343,7 @@ export class AttachmentSyncer {
 				result.reason === "no-attachment" || !result.groups.length
 					? t("Attachment missing in field: ")
 					: t("Attachment fetch failed: ");
-			new Notice(prefix + validFileName + ` (${config.attachmentField})`);
+			new Notice(prefix + validFileName + ` (${config.fieldNames.attachment})`);
 			return outcome;
 		}
 
