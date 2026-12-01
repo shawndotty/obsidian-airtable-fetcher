@@ -84,11 +84,13 @@ export default {
 	"Fetch failed repeatedly, stopped: ": "Fetch failed repeatedly, stopped: ",
 	"Unsafe path ignored: ": "Unsafe path ignored: ",
 	"Attachment Download": "Attachment Download",
-	"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes.":
-		"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes.",
+	"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes.":
+		"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes.",
 	"Enable attachment download": "Enable attachment download",
-	"Attachment column names are fixed in English. Custom column names are not supported yet.":
-		"Attachment column names are fixed in English. Custom column names are not supported yet.",
+	"Field names": "Field names",
+	"Leave empty to use the default column name":
+		"Leave empty to use the default column name",
+	"Attachment-related": "Attachment-related",
 	Advanced: "Advanced",
 	"Skip downloading attachments": "Skip downloading attachments",
 	"Attachment sync on": "Attachment sync on",

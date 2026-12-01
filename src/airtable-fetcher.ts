@@ -63,17 +63,21 @@ export class AirtableFetcher {
 		config: ResolvedAttachmentConfig = resolveAttachmentConfig(this.fetchSource)
 	): Promise<Record[]> {
 		const names = config.fieldNames;
-		// 未开附件严格保持现状四列；附件源固定请求英文列，不再带 UpdatedIn
+		// 两个分支不合并：附件四列塞进普通表会触发 Airtable 422。
+		// 列名统一走 config.fieldNames（未改即默认），两分支都按它取列。
 		const baseFields = config.enabled
 			? this.uniqueNonEmpty([
 					names.title,
 					names.content,
 					names.subFolder,
-					names.folder,
 					names.extension,
-					names.updatedTime,
 			])
-			: ["Title", "MD", "SubFolder", "UpdatedIn"];
+			: this.uniqueNonEmpty([
+					names.title,
+					names.content,
+					names.subFolder,
+					names.updatedIn,
+			]);
 		const fields = config.enabled
 			? this.uniqueNonEmpty([
 					...baseFields,
@@ -94,10 +98,11 @@ export class AirtableFetcher {
 			};
 			suggester.open();
 		});
-		// 附件源不生成日期公式：新版附件表没有 UpdatedIn，生成会整表报错。
-		// 未开附件时公式与现状逐字一致（value !== 99 恒真是既有行为，不顺手修）。
+		// 附件源不生成日期公式：附件表没有 UpdatedIn，生成会整表报错。
+		// 未开附件时日期列名走 fieldNames.updatedIn（未改即 UpdatedIn，现状零变化）。
+		// value !== 99 恒真是既有行为，不顺手修。
 		if (!config.enabled && dateFilterOption && dateFilterOption.value !== 99) {
-			const formula = `{UpdatedIn} <= ${dateFilterOption.value}`;
+			const formula = `{${names.updatedIn}} <= ${dateFilterOption.value}`;
 			dateFilterFormula = `&filterByFormula=${encodeURIComponent(formula)}`;
 		}
 		const url = `${this.makeApiUrl(this.dataBaseIDs)}&${fields
@@ -188,8 +193,8 @@ export class AirtableFetcher {
 	}
 
 	/**
-	 * 目录优先级：folder（完整 vault 路径，做 isPathUnder 等价判定后拼到目标根）
-	 * → path + subFolder → path。未开附件时保持现状口径。
+	 * 目录 = 源目标路径 + 记录里的 subFolder（列名走 fieldNames）。
+	 * subFolder 经边界校验：非法值（.. / 绝对路径 / 盘符）忽略并提示，不用它落盘。
 	 */
 	private resolveFolderPath(
 		note: RecordFields,
@@ -197,24 +202,10 @@ export class AirtableFetcher {
 		directoryRootPath: string
 	): string {
 		const names = config.fieldNames;
-		if (config.enabled) {
-			const safe = this.sanitizeExternalPath(note[names.folder]);
-			if (safe) {
-				const root = normalizePath(directoryRootPath);
-				const folder = normalizePath(safe);
-				if (!root || folder === root || folder.startsWith(root + "/")) {
-					return folder;
-				}
-				return root ? `${root}/${folder}` : folder;
-			}
-		}
-		const subFolderValue =
+		const rawSub =
 			names.subFolder in note ? note[names.subFolder] : note.SubFolder;
-		const subFolder =
-			typeof subFolderValue === "string" && subFolderValue
-				? subFolderValue
-				: "";
-		return directoryRootPath + (subFolder ? `/${subFolder}` : "");
+		const safeSub = this.sanitizeExternalPath(rawSub);
+		return directoryRootPath + (safeSub ? `/${safeSub}` : "");
 	}
 
 	async createOrUpdateNotesInOBFromSourceTable(
@@ -289,11 +280,17 @@ export class AirtableFetcher {
 					continue;
 				}
 
-				// 现有 .md 分支逐字保留（未开附件时行为零变化）
-				const noteExtension = "Extension" in note ? note.Extension : "md";
+				// .md 分支：扩展名与正文走 fieldNames；未开附件不请求 Extension，恒为 md
+				const extValue = note[names.extension];
+				const noteExtension =
+					names.extension in note && typeof extValue === "string" && extValue
+						? extValue
+						: "md";
 				const notePath = `${folderPath}/${validFileName}.${noteExtension}`;
 				const noteExists = await this.vault.adapter.exists(notePath);
-				const noteContent = note.MD ? note.MD : "";
+				const contentValue = note[names.content];
+				const noteContent =
+					typeof contentValue === "string" ? contentValue : "";
 				if (!noteExists) {
 					await this.vault.create(notePath, noteContent as string);
 				} else if (noteExists && notePath.startsWith(".")) {

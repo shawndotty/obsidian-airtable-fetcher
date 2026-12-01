@@ -225,7 +225,7 @@ export class AttachmentSyncer {
 
 	/**
 	 * 按附件名分组、按 index 排序、算 missing，逐片取字节。
-	 * meta 的 chunks/size/hash 列名固定英文三列。
+	 * meta 的 chunks/size/hash 列名走 config.fieldNames（未改即默认英文）。
 	 */
 	async downloadAttachmentForRecord(
 		recordId: string,

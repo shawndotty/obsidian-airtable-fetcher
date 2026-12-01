@@ -93,26 +93,41 @@ test('concatBytes 乱序拼接 + shortHash 稳定且区分字节', () => {
 	assert.notEqual(hash, sync.shortHash(new Uint8Array([1, 2, 4])));
 });
 
-test('固定英文列名 + 默认关 + 缺省四列', () => {
-	const names = fieldTools.ATTACHMENT_FIELD_NAMES;
+test('默认 9 项列名 + 默认关，Folder / UpdatedTime 已删除', () => {
+	const names = fieldTools.DEFAULT_FIELD_NAMES;
 	assert.equal(names.title, 'Title');
 	assert.equal(names.content, 'MD');
 	assert.equal(names.subFolder, 'SubFolder');
-	assert.equal(names.folder, 'Folder');
 	assert.equal(names.extension, 'Extension');
 	assert.equal(names.attachment, 'Attachment');
 	assert.equal(names.chunks, 'AttachmentChunks');
 	assert.equal(names.size, 'AttachmentSize');
 	assert.equal(names.hash, 'AttachmentHash');
-	assert.equal(names.updatedTime, 'UpdatedTime');
-	// 任何源（含残留 fieldNames 的老配置）都只拿固定英文列名
-	const legacy = configOf(makeSource({
-		attachmentSync: { enabled: true, fieldNames: { preset: 'IOTO-简中', title: '标题' } },
-	}));
-	assert.deepEqual(legacy.fieldNames, names);
-	assert.equal(legacy.enabled, true);
+	assert.equal(names.updatedIn, 'UpdatedIn');
+	assert.equal('folder' in names, false);
+	assert.equal('updatedTime' in names, false);
+	// 缺省源 = 默认值
+	const fallback = configOf(makeSource());
+	assert.deepEqual(fallback.fieldNames, names);
+	assert.notEqual(fallback.fieldNames, names); // 非共享引用
 	assert.equal(configOf(null).enabled, false);
 	assert.equal('attachmentField' in configOf(null), false);
+});
+
+test('逐项覆盖生效，缺省项回退默认', () => {
+	const cfg = configOf(makeSource({
+		fieldNames: {
+			title: '标题', content: '正文', subFolder: '子目录', extension: '类型',
+			attachment: '附件', chunks: '分片', size: '字节', hash: '哈希', updatedIn: '更新于',
+		},
+	}));
+	assert.deepEqual(cfg.fieldNames, {
+		title: '标题', content: '正文', subFolder: '子目录', extension: '类型',
+		attachment: '附件', chunks: '分片', size: '字节', hash: '哈希', updatedIn: '更新于',
+	});
+	const partial = configOf(makeSource({ fieldNames: { title: '标题' } }));
+	assert.equal(partial.fieldNames.title, '标题');
+	assert.equal(partial.fieldNames.content, 'MD');
 });
 
 // ── 2-3. 取数列 ───────────────────────────────────────────────
@@ -137,7 +152,7 @@ test('开启附件时取数 URL 含固定英文列，且不带日期公式', asy
 		await new AirtableFetcher(source, { vault: {} }).fetchData();
 		const url = decodeURIComponent(calls[0].url);
 		for (const field of [
-			'Title', 'MD', 'SubFolder', 'Folder', 'Extension', 'UpdatedTime',
+			'Title', 'MD', 'SubFolder', 'Extension',
 			'Attachment', 'AttachmentChunks', 'AttachmentSize', 'AttachmentHash',
 		]) {
 			assert.ok(url.includes(`fields[]=${field}`), `缺字段 ${field}`);
@@ -168,7 +183,7 @@ function metaTables(fields) {
 test('列预检：缺必需列时只发一次 meta 并跳过整源', async () => {
 	clearNotices();
 	const source = makeSource({ id: 'src1', attachmentSync: { enabled: true } });
-	const columns = ['Title', 'Folder', 'Extension', 'Attachment'];
+	const columns = ['Title', 'SubFolder', 'Extension', 'Attachment'];
 	const { calls, restore } = stubFetch((url) => {
 		if (url.includes('/meta/')) return metaTables(columns);
 		return okJson({ records: [], offset: '' });
@@ -226,7 +241,7 @@ test('附件记录命中分流：不写 .md，record.id 透传到刷新链路', 
 	});
 	const recordFields = {
 		Title: 'pic',
-		Folder: 'Notes/Sub',
+		SubFolder: 'Sub',
 		Extension: 'png',
 		Attachment: [{ id: 'a1', filename: 'pic.part01-01.png', url: 'https://signed/part1' }],
 		AttachmentChunks: 1,
@@ -236,7 +251,7 @@ test('附件记录命中分流：不写 .md，record.id 透传到刷新链路', 
 	const { calls, restore } = stubFetch((url) => {
 		if (url.includes('/meta/')) {
 			return metaTables([
-				'Title', 'Folder', 'Extension', 'Attachment',
+				'Title', 'SubFolder', 'Extension', 'Attachment',
 				'AttachmentChunks', 'AttachmentSize', 'AttachmentHash',
 			]);
 		}
@@ -261,6 +276,37 @@ test('附件记录命中分流：不写 .md，record.id 透传到刷新链路', 
 		assert.ok(!Array.from(vault.files.keys()).some((p) => p.endsWith('.md')));
 	} finally {
 		restore();
+	}
+});
+
+test('subFolder 含 .. / 绝对路径 / 盘符时被拒且提示，落回目标根', async () => {
+	clearNotices();
+	const bytes = new Uint8Array([1]);
+	const source = makeSource({ id: 'src-unsafe', path: 'Notes', attachmentSync: { enabled: true } });
+	for (const unsafe of ['../../etc', '/abs/path', 'C:\\evil']) {
+		const recordFields = {
+			Title: 'pic', SubFolder: unsafe, Extension: 'png',
+			Attachment: [{ id: 'a1', filename: 'pic.png', url: 'https://signed/part1' }],
+			AttachmentChunks: 1, AttachmentSize: 1, AttachmentHash: sync.shortHash(bytes),
+		};
+		const { calls, restore } = stubFetch((url) => {
+			if (url.includes('/meta/')) {
+				return metaTables(['Title', 'SubFolder', 'Extension', 'Attachment',
+					'AttachmentChunks', 'AttachmentSize', 'AttachmentHash']);
+			}
+			if (url === 'https://signed/part1') return okBytes(bytes);
+			if (url.includes('fields%5B%5D')) return okJson({ records: [{ id: 'r1', fields: recordFields }], offset: '' });
+			return okJson({});
+		});
+		const vault = new Vault();
+		try {
+			await new AirtableFetcher(source, { vault }).createOrUpdateNotesInOBFromSourceTable(source);
+			assert.equal(vault.writes.length, 1);
+			assert.equal(vault.writes[0].path, 'Notes/pic.png'); // 未拼非法子目录
+			assert.ok(notices.some((m) => m.includes('不安全路径') || m.includes('Unsafe path')));
+		} finally {
+			restore();
+		}
 	}
 });
 

@@ -17,6 +17,7 @@ const jiti = createJiti(import.meta.url, {
 	alias: { obsidian: new URL('./stubs/obsidian.mjs', import.meta.url).pathname },
 });
 const { AirtableFetcher } = await jiti.import('../src/airtable-fetcher.ts');
+const { DEFAULT_FIELD_NAMES } = await jiti.import('../src/attachment-fields.ts');
 const { FuzzySuggestModal } = await jiti.import('obsidian');
 
 function makeFetcher(overrides = {}) {
@@ -98,7 +99,8 @@ test('fetchData 选 1 天：四个 fields 与 <= 1 公式，header 为 Bearer SE
 	try {
 		await makeFetcher().fetchData();
 		assert.equal(calls.length, 1);
-		for (const field of ['Title', 'MD', 'SubFolder', 'UpdatedIn']) {
+		for (const field of [DEFAULT_FIELD_NAMES.title, DEFAULT_FIELD_NAMES.content,
+			DEFAULT_FIELD_NAMES.subFolder, DEFAULT_FIELD_NAMES.updatedIn]) {
 			assert.ok(calls[0].url.includes(`fields%5B%5D=${field}`), `缺 fields=${field}`);
 		}
 		assert.ok(calls[0].url.includes('filterByFormula=%7BUpdatedIn%7D%20%3C%3D%201'));

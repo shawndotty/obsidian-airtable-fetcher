@@ -1,9 +1,11 @@
 import { App, Modal, Setting } from "obsidian";
 import { t } from "./lang/helpers";
-import { FetchSourceSetting } from "./types";
+import { FetchSourceSetting, ResolvedFieldNames } from "./types";
 import {
+	DEFAULT_FIELD_NAMES,
 	setAttachmentEnabled,
 	setAttachmentSkipDownload,
+	setFieldName,
 } from "./attachment-fields";
 import { setIcon } from "obsidian";
 
@@ -17,11 +19,14 @@ export class FetchSourceEditModal extends Modal {
 		onSave: (fetchSource: FetchSourceSetting) => void
 	) {
 		super(app);
-		// 显式展开嵌套层：attachmentSync 是共享引用，浅拷贝会让「取消」也生效
+		// 显式展开嵌套层：attachmentSync / fieldNames 是共享引用，浅拷贝会让「取消」也生效
 		this.fetchSource = {
 			...fetchSource,
 			attachmentSync: fetchSource.attachmentSync
 				? { ...fetchSource.attachmentSync }
+				: undefined,
+			fieldNames: fetchSource.fieldNames
+				? { ...fetchSource.fieldNames }
 				: undefined,
 		};
 		this.onSave = onSave;
@@ -146,9 +151,9 @@ export class FetchSourceEditModal extends Modal {
 		new Setting(container)
 			.setName(t("Attachment Download"))
 			.setDesc(
-				t(
-					"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes."
-				)
+			t(
+				"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes."
+			)
 			);
 		new Setting(container)
 			.setName(t("Enable attachment download"))
@@ -162,11 +167,6 @@ export class FetchSourceEditModal extends Modal {
 						);
 					})
 			);
-		new Setting(container).setName(
-			t(
-				"Attachment column names are fixed in English. Custom column names are not supported yet."
-			)
-		);
 		const advanced = container.createEl("details", {
 			cls: "attachment-download-advanced",
 		});
@@ -185,6 +185,41 @@ export class FetchSourceEditModal extends Modal {
 						);
 					})
 			);
+
+		// 字段自定义（唯一入口）：9 项统一字段表，留空 = 默认值
+		const fieldDetails = container.createEl("details", {
+			cls: "field-names-advanced",
+		});
+		fieldDetails.createEl("summary", { text: t("Field names") });
+		new Setting(fieldDetails).setDesc(
+			t("Leave empty to use the default column name")
+		);
+		const attachmentRelated = new Set([
+			"attachment",
+			"chunks",
+			"size",
+			"hash",
+		]);
+		for (const key of Object.keys(
+			DEFAULT_FIELD_NAMES
+		) as Array<keyof ResolvedFieldNames>) {
+			const row = new Setting(fieldDetails).setName(key);
+			if (attachmentRelated.has(key)) {
+				row.setDesc(t("Attachment-related"));
+			}
+			row.addText((text) =>
+				text
+					.setPlaceholder(DEFAULT_FIELD_NAMES[key])
+					.setValue(this.fetchSource.fieldNames?.[key] ?? "")
+					.onChange((value) => {
+						this.fetchSource = setFieldName(
+							this.fetchSource,
+							key,
+							value
+						);
+					})
+			);
+		}
 
 		// 按钮容器
 		const buttonContainer = container.createEl("div", {

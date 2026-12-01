@@ -52,27 +52,29 @@ The plugin can now restore **attachment records** from Airtable into your vault 
 - **No scaffold changes for existing sources**: this feature is **off by default**. Sources without `attachmentSync` keep the original four-column fetch (`Title / MD / SubFolder / UpdatedIn`) and the `{UpdatedIn} <= n` formula.
 - **Import/Export safe**: the `attachmentSync` settings travel with a fetch source when you copy, export, or import source configurations.
 
-### Airtable fields used by attachment records
+### Airtable field names (customizable)
 
-Attachment column names are **fixed in English**; custom column names are not supported in this release (presets / per-column overrides are planned for a later release). When attachment sync is enabled, the plugin reads the fields listed below.
+The plugin reads one unified set of fields. Defaults are the English names below; if you do not change them, behavior is exactly as before. Four fields (marked **attachment-related**) are only read when attachment download is enabled.
 
-| Field name | Field type | Required | Description |
-| :--------- | :--------- | :------- | :---------- |
-| `Title` | Single line text | **Yes** | Becomes the restored file's name. |
-| `Attachment` | Attachment | **Yes** | The attachment cell holding the file or its parts. |
-| `AttachmentChunks` | Number | **Yes** | Total number of parts. |
-| `AttachmentSize` | Number | **Yes** | Byte size of the complete file, used for verification. |
-| `AttachmentHash` | Single line text | **Yes** | Short hash of the complete file, used for verification. |
-| `Folder` / `SubFolder` / `Extension` | Text or Single Select | No | `Folder` (full vault path) takes priority over `SubFolder`, which takes priority over the source's target path. `Extension` sets the file extension; if missing it is inferred from the first attachment name. |
-| `UpdatedTime` | Number or Date | No | Update time column for attachment sources; sources without attachment sync still use `UpdatedIn` and a date formula. |
+| Field key | Default | Required | Description |
+| :-------- | :------ | :------- | :---------- |
+| `title` | `Title` | **Yes** | Becomes the note / restored file name. |
+| `content` | `MD` | No | Note body. |
+| `subFolder` | `SubFolder` | No | Sub-directory under the source's target path. |
+| `extension` | `Extension` | No | File extension; inferred from the first attachment if missing. |
+| `attachment` | `Attachment` | **Yes** | *Attachment-related.* The cell holding the file or its parts. |
+| `chunks` | `AttachmentChunks` | **Yes** | *Attachment-related.* Total number of parts. |
+| `size` | `AttachmentSize` | **Yes** | *Attachment-related.* Byte size of the complete file, used for verification. |
+| `hash` | `AttachmentHash` | **Yes** | *Attachment-related.* Short hash of the complete file, used for verification. |
+| `updatedIn` | `UpdatedIn` | No | Date-filter column (used when attachment sync is off). |
 
-The note-content column `MD` and `SubFolder` keep their current names. Names coming from Airtable are sanitized before being used as folders: `..`, absolute paths and drive letters are rejected. The table must use the English column names above, otherwise the whole source is skipped.
+To use your own column names, open a fetch source's edit modal and expand **Field names**. Leave a box empty to keep the default. Names coming from Airtable are sanitized before being used as folders: `..`, absolute paths and drive letters are rejected. A source whose table is missing required columns is skipped with a notice naming the missing columns.
 
 ### How to enable it
 
 In the plugin settings, find the fetch source and click its edit (pencil) button, then turn on **Enable attachment download** in the **Attachment Download** section — no manual editing of `data.json` needed. Turning it off restores the original note-generation behavior; enabled sources show an attachment-sync badge on their card, which reopens the source's edit modal.
 
-The configuration lives on the fetch source object as `attachmentSync`, with a single JSON field:
+The configuration lives on the fetch source object. `fieldNames` is optional (top level, alongside `attachmentSync`) — omit it or leave individual keys out to use defaults:
 
 ```json
 {
@@ -84,6 +86,13 @@ The configuration lives on the fetch source object as `attachmentSync`, with a s
   "id": "fetch-source-1234567890123-1234",
   "attachmentSync": {
     "enabled": true
+  },
+  "fieldNames": {
+    "title": "标题",
+    "attachment": "附件",
+    "chunks": "分片数",
+    "size": "字节数",
+    "hash": "哈希"
   }
 }
 ```

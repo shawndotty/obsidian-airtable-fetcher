@@ -70,11 +70,12 @@ export default {
 	"Fetch failed repeatedly, stopped: ": "连续获取失败，已停止（次数）: ",
 	"Unsafe path ignored: ": "已忽略不安全路径: ",
 	"Attachment Download": "附件下载",
-	"Only enable this when the table uses the fixed English columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash. Enabled sources restore attachments as files instead of .md notes.":
-		"仅当表格使用固定英文列名 Title、Attachment、AttachmentChunks、AttachmentSize 和 AttachmentHash 时才开启。开启后该源会把附件还原为文件，而不是生成 .md 笔记。",
+	"Enable this when the table uses the attachment columns: Title, Attachment, AttachmentChunks, AttachmentSize and AttachmentHash (or your custom names). Enabled sources restore attachments as files instead of .md notes.":
+		"当表格使用附件列 Title、Attachment、AttachmentChunks、AttachmentSize 和 AttachmentHash（或你自定义的列名）时开启。开启后该源会把附件还原为文件，而不是生成 .md 笔记。",
 	"Enable attachment download": "启用附件下载",
-	"Attachment column names are fixed in English. Custom column names are not supported yet.":
-		"附件列名固定为英文，暂不支持自定义列名。",
+	"Field names": "字段名",
+	"Leave empty to use the default column name": "留空使用默认列名",
+	"Attachment-related": "附件相关",
 	Advanced: "高级",
 	"Skip downloading attachments": "跳过附件下载",
 	"Attachment sync on": "附件同步已开启",

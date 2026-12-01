@@ -1,8 +1,9 @@
 /**
- * 附件列名：本期统一固定英文，不提供预设 / 自定义列名。
+ * 取数字段列名：默认英文，逐获取源可在编辑模态框覆盖（fieldNames）。
  *
- * 命名以新版 IOTO 源码为准。列名是取数 / 预检 / 下载各层共用的唯一来源；
- * data.json 里残留的 fieldNames / attachmentField 一律忽略，不迁移、不报错。
+ * 列名是取数 / 预检 / 下载各层共用的唯一来源。resolveFieldNames 只遍历默认键的
+ * 白名单：data.json 里残留的 preset / attachmentField / folder / updatedTime 一律
+ * 忽略，不迁移、不报错；未配置（或只改了部分键）时自动回退默认值。
  */
 import type {
 	FetchSourceSetting,
@@ -10,21 +11,56 @@ import type {
 	ResolvedFieldNames,
 } from "./types";
 
-/** 固定英文列名（§0.0 的唯一口径）。 */
-export const ATTACHMENT_FIELD_NAMES: ResolvedFieldNames = {
+/** 默认列名（9 项，逐源可覆盖）。 */
+export const DEFAULT_FIELD_NAMES: ResolvedFieldNames = {
 	title: "Title",
 	content: "MD",
 	subFolder: "SubFolder",
-	folder: "Folder",
 	extension: "Extension",
 	attachment: "Attachment",
 	chunks: "AttachmentChunks",
 	size: "AttachmentSize",
 	hash: "AttachmentHash",
-	updatedTime: "UpdatedTime",
+	updatedIn: "UpdatedIn",
 };
 
-/** 解析附件配置：默认关；列名恒为固定英文常量。 */
+/**
+ * 解析逐源字段列名：只遍历默认对象的键，仅接受非空字符串；返回新对象，
+ * 绝不返回共享常量引用。旧残留键（preset / attachmentField / folder 等）自动忽略。
+ */
+export function resolveFieldNames(
+	source?: FetchSourceSetting | null
+): ResolvedFieldNames {
+	const result = { ...DEFAULT_FIELD_NAMES };
+	const overrides = source && source.fieldNames;
+	if (overrides) {
+		for (const key of Object.keys(DEFAULT_FIELD_NAMES) as Array<keyof ResolvedFieldNames>) {
+			const value = (overrides as Record<string, unknown>)[key];
+			if (typeof value === "string" && value.trim() !== "") {
+				result[key] = value;
+			}
+		}
+	}
+	return result;
+}
+
+/** 不可变更新：设置单个字段列名；trim 后空串表示删除该覆盖（回退默认）。 */
+export function setFieldName(
+	source: FetchSourceSetting,
+	key: keyof ResolvedFieldNames,
+	value: string
+): FetchSourceSetting {
+	const fieldNames = { ...(source.fieldNames || {}) };
+	const trimmed = value.trim();
+	if (trimmed) {
+		fieldNames[key] = trimmed;
+	} else {
+		delete fieldNames[key];
+	}
+	return { ...source, fieldNames };
+}
+
+/** 解析附件配置：默认关；字段列名走 resolveFieldNames()，未配置即默认。 */
 export function resolveAttachmentConfig(
 	source?: FetchSourceSetting | null
 ): ResolvedAttachmentConfig {
@@ -33,7 +69,7 @@ export function resolveAttachmentConfig(
 		enabled: raw ? raw.enabled === true : false,
 		extensions: (raw && raw.extensions) || [],
 		skipDownload: raw ? raw.skipDownload === true : false,
-		fieldNames: ATTACHMENT_FIELD_NAMES,
+		fieldNames: resolveFieldNames(source),
 	};
 }
 
